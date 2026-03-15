@@ -1,0 +1,105 @@
+databases:
+  - name: proclient-db
+    plan: free
+    databaseName: proclient
+    user: proclient
+
+services:
+  # Backend - Spring Boot API
+  - type: web
+    name: api-proclient
+    runtime: docker
+    dockerfilePath: ./Dockerfile.backend
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: proclient-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: proclient-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: proclient-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: proclient-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: proclient-db
+          property: password
+      - key: REDIS_HOST
+        sync: false
+      - key: REDIS_PORT
+        value: "6379"
+      - key: REDIS_PASSWORD
+        sync: false
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        value: "5672"
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION
+        value: "86400000"
+      - key: JWT_REFRESH_EXPIRATION
+        value: "604800000"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: MERCADOPAGO_ACCESS_TOKEN
+        sync: false
+      - key: MERCADOPAGO_WEBHOOK_SECRET
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: MAIL_HOST
+        value: "smtp.resend.com"
+      - key: MAIL_PORT
+        value: "465"
+      - key: MAIL_USERNAME
+        value: "resend"
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        value: "noreply@proclient.com.br"
+      - key: FRONTEND_URL
+        value: "https://proclient.onrender.com"
+      - key: SERVER_PORT
+        value: "8080"
+      - key: SPRING_PROFILES_ACTIVE
+        value: "prod"
+
+  # Frontend - Angular Static Site
+  - type: web
+    name: proclient
+    runtime: static
+    buildCommand: cd frontend && npm ci && npm run build -- --configuration=production
+    staticPublishPath: frontend/dist/saas-frontend/browser
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
